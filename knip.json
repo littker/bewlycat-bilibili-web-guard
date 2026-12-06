@@ -1,0 +1,21 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "src/contentScripts/index.ts",
+    "src/inject/index.ts",
+    "src/options/main.ts",
+    "src/components/**",
+    "scripts/*.ts",
+    "*.config.*"
+  ],
+  "ignoreDependencies": [
+    "@iconify/json",
+    "uno.css"
+  ],
+  "ignoreBinaries": ["gh", "xcrun"],
+  "rules": {
+    "types": "off",
+    "enumMembers": "off",
+    "exports": "off"
+  }
+}

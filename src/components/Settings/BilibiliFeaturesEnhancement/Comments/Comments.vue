@@ -1,0 +1,249 @@
+<script lang="ts" setup>
+import { useI18n } from 'vue-i18n'
+
+import Radio from '~/components/Radio.vue'
+import Select from '~/components/Select.vue'
+import Slider from '~/components/Slider.vue'
+import { settings } from '~/logic'
+import type { CommentReplyPaginationMode, CommentReplyTreeMode } from '~/logic/storage'
+import { COMMENT_REPLY_TREE_CONTAINER_MAX_HEIGHT, COMMENT_REPLY_TREE_CONTAINER_MIN_HEIGHT } from '~/logic/storage'
+import {
+  COMMENT_AI_FILTER_MAX_THRESHOLD,
+  COMMENT_AI_FILTER_MIN_THRESHOLD,
+  COMMENT_LEVEL_FILTER_MAX_LEVEL,
+  COMMENT_LEVEL_FILTER_MIN_LEVEL,
+} from '~/utils/pageSettingsProtocol'
+
+import SettingsItem from '../../components/SettingsItem.vue'
+import SettingsItemGroup from '../../components/SettingsItemGroup.vue'
+import SettingsSearchContainer from '../../components/SettingsSearchContainer.vue'
+import SettingsToggleTag from '../../components/SettingsToggleTag.vue'
+
+const { t } = useI18n()
+
+type CommentToggleSetting
+  = | 'showIPLocation'
+    | 'showSex'
+    | 'showCommentHostTag'
+
+interface CommentToggleOption {
+  setting: CommentToggleSetting
+  label: string
+  description: string
+  icon: string
+}
+
+const commentToggleOptions = computed<CommentToggleOption[]>(() => [
+  { setting: 'showIPLocation', label: t('settings.show_ip_location'), description: t('settings.show_ip_location_desc'), icon: 'i-tabler-map-pin' },
+  { setting: 'showSex', label: t('settings.show_sex'), description: t('settings.show_sex_desc'), icon: 'i-tabler-gender-bigender' },
+  { setting: 'showCommentHostTag', label: t('settings.show_comment_host_tag'), description: t('settings.show_comment_host_tag_desc'), icon: 'i-tabler-user-star' },
+])
+
+const commentReplyTreeModeOptions = computed<{ label: string, value: CommentReplyTreeMode }[]>(() => [
+  {
+    label: t('settings.comment_reply_tree_mode.line_collapse_main'),
+    value: 'lineCollapseMain',
+  },
+  {
+    label: t('settings.comment_reply_tree_mode.line_keep_main'),
+    value: 'lineKeepMain',
+  },
+  {
+    label: t('settings.comment_reply_tree_mode.indent_only'),
+    value: 'indentOnly',
+  },
+])
+
+// 等级过滤屏蔽「低于该等级」的评论，选项从 Lv1 起，避免出现无意义的 Lv0。
+const commentLevelFilterMinLevelOptions = computed<{ label: string, value: number }[]>(() =>
+  Array.from({ length: COMMENT_LEVEL_FILTER_MAX_LEVEL - COMMENT_LEVEL_FILTER_MIN_LEVEL + 1 }, (_, index) => {
+    const level = COMMENT_LEVEL_FILTER_MIN_LEVEL + index
+    return { label: t('settings.comment_level_filter_min_level_value', { level }), value: level }
+  }),
+)
+
+const commentReplyPaginationModeOptions = computed<{ label: string, value: CommentReplyPaginationMode }[]>(() => [
+  {
+    label: t('settings.comment_reply_pagination_mode.load_more'),
+    value: 'loadMore',
+  },
+  {
+    label: t('settings.comment_reply_pagination_mode.pagination'),
+    value: 'pagination',
+  },
+])
+</script>
+
+<template>
+  <SettingsItemGroup :title="$t('settings.group_comments')">
+    <SettingsSearchContainer class="comment-setting-tags" role="group" :aria-label="$t('settings.group_comments')">
+      <SettingsToggleTag
+        v-for="option in commentToggleOptions"
+        :key="option.setting"
+        v-model="settings[option.setting]"
+        :label="option.label"
+        :description="option.description"
+        :icon="option.icon"
+        :show-state-icon="false"
+        searchable
+      />
+    </SettingsSearchContainer>
+
+    <SettingsItem
+      :title="$t('settings.enable_comment_reply_tree_display')"
+      :desc="$t('settings.enable_comment_reply_tree_display_desc')"
+      right-width="auto"
+    >
+      <Radio v-model="settings.enableCommentReplyTreeDisplay" />
+    </SettingsItem>
+
+    <SettingsItem
+      v-if="settings.enableCommentReplyTreeDisplay"
+      :title="$t('settings.enable_comment_reply_tree_container')"
+      :desc="$t('settings.enable_comment_reply_tree_container_desc')"
+      right-width="auto"
+    >
+      <Radio v-model="settings.enableCommentReplyTreeContainer" />
+    </SettingsItem>
+
+    <SettingsItem
+      v-if="settings.enableCommentReplyTreeDisplay && settings.enableCommentReplyTreeContainer"
+      :title="$t('settings.comment_reply_tree_container_height')"
+      :desc="$t('settings.comment_reply_tree_container_height_desc')"
+      right-width="auto"
+    >
+      <div class="slider-control">
+        <Slider
+          v-model="settings.commentReplyTreeContainerHeight"
+          :min="COMMENT_REPLY_TREE_CONTAINER_MIN_HEIGHT"
+          :max="COMMENT_REPLY_TREE_CONTAINER_MAX_HEIGHT"
+          editable
+          unit="px"
+          :aria-label="$t('settings.comment_reply_tree_container_height')"
+        />
+      </div>
+    </SettingsItem>
+
+    <SettingsItem
+      v-if="settings.enableCommentReplyTreeDisplay"
+      :title="$t('settings.comment_reply_tree_mode.title')"
+      :desc="$t('settings.comment_reply_tree_mode.desc')"
+      right-width="auto"
+    >
+      <Select
+        v-model="settings.commentReplyTreeMode"
+        :options="commentReplyTreeModeOptions"
+        w="220px"
+      />
+    </SettingsItem>
+
+    <SettingsItem
+      v-if="settings.enableCommentReplyTreeDisplay"
+      :title="$t('settings.comment_reply_pagination_mode.title')"
+      :desc="$t('settings.comment_reply_pagination_mode.desc')"
+      right-width="auto"
+    >
+      <Select
+        v-model="settings.commentReplyPaginationMode"
+        :options="commentReplyPaginationModeOptions"
+        w="220px"
+      />
+    </SettingsItem>
+
+    <SettingsItem
+      :title="$t('settings.adjust_comment_image_height')"
+      :desc="$t('settings.adjust_comment_image_height_desc')"
+      right-width="auto"
+    >
+      <Radio v-model="settings.adjustCommentImageHeight" />
+    </SettingsItem>
+
+    <SettingsItem
+      :title="$t('settings.hide_comment_image_scrollbar')"
+      :desc="$t('settings.hide_comment_image_scrollbar_desc')"
+      right-width="auto"
+    >
+      <Radio v-model="settings.hideCommentImageScrollbar" />
+    </SettingsItem>
+
+    <SettingsItem
+      :title="$t('settings.image_viewer_close_at_bottom')"
+      :desc="$t('settings.image_viewer_close_at_bottom_desc')"
+      right-width="auto"
+    >
+      <Radio v-model="settings.imageViewerCloseAtBottom" />
+    </SettingsItem>
+  </SettingsItemGroup>
+
+  <SettingsItemGroup :title="$t('settings.group_comment_filter')">
+    <SettingsItem
+      :title="$t('settings.enable_comment_level_filter')"
+      :desc="$t('settings.enable_comment_level_filter_desc')"
+      right-width="auto"
+    >
+      <Radio v-model="settings.enableCommentLevelFilter" />
+    </SettingsItem>
+
+    <SettingsItem
+      v-if="settings.enableCommentLevelFilter"
+      :title="$t('settings.comment_level_filter_min_level')"
+      :desc="$t('settings.comment_level_filter_min_level_desc')"
+      right-width="auto"
+    >
+      <Select
+        v-model="settings.commentLevelFilterMinLevel"
+        :options="commentLevelFilterMinLevelOptions"
+        :aria-label="$t('settings.comment_level_filter_min_level')"
+        w="160px"
+      />
+    </SettingsItem>
+
+    <SettingsItem
+      :title="$t('settings.enable_comment_ai_filter')"
+      :desc="$t('settings.enable_comment_ai_filter_desc')"
+      right-width="auto"
+    >
+      <Radio v-model="settings.enableCommentAiFilter" />
+    </SettingsItem>
+
+    <SettingsItem
+      v-if="settings.enableCommentAiFilter"
+      :title="$t('settings.comment_ai_filter_threshold')"
+      :desc="$t('settings.comment_ai_filter_threshold_desc')"
+      right-width="auto"
+    >
+      <div class="slider-control">
+        <Slider
+          v-model="settings.commentAiFilterThreshold"
+          :min="COMMENT_AI_FILTER_MIN_THRESHOLD"
+          :max="COMMENT_AI_FILTER_MAX_THRESHOLD"
+          :step="5"
+          editable
+          :aria-label="$t('settings.comment_ai_filter_threshold')"
+        />
+      </div>
+    </SettingsItem>
+
+    <SettingsItem
+      v-if="settings.enableCommentAiFilter"
+      :title="$t('settings.comment_ai_filter_hide_mentions')"
+      :desc="$t('settings.comment_ai_filter_hide_mentions_desc')"
+      right-width="auto"
+    >
+      <Radio v-model="settings.commentAiFilterHideMentions" />
+    </SettingsItem>
+  </SettingsItemGroup>
+</template>
+
+<style lang="scss" scoped>
+.comment-setting-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 1rem 0;
+}
+
+.slider-control {
+  width: 260px;
+}
+</style>
