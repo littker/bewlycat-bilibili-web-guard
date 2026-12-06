@@ -1,15 +1,16 @@
 # BewlyCat
 
-![GitHub Release](https://img.shields.io/github/v/release/keleus/BewlyCat?label=Github) ![Chrome Web Store Version](https://img.shields.io/chrome-web-store/v/oopkfefbgecikmfbbapnlpjidoomhjpl?label=Chrome) ![Edge Addons Version](https://img.shields.io/badge/dynamic/json?color=blue&label=Edge&query=%24.version&url=https%3A%2F%2Fmicrosoftedge.microsoft.com%2Faddons%2Fgetproductdetailsbycrxid%2Faaammfjdfifgnfnbflolojihjfhdploj&prefix=v) ![Firefox Version](https://img.shields.io/amo/v/bewlycat?label=Firefox)
+![GitHub Release](https://img.shields.io/github/v/release/littker/bewlycat-bilibili-web-guard?label=Release) ![License](https://img.shields.io/github/license/littker/bewlycat-bilibili-web-guard?label=License) ![Last commit](https://img.shields.io/github/last-commit/littker/bewlycat-bilibili-web-guard?label=Last%20commit) ![Downloads](https://img.shields.io/github/downloads/littker/bewlycat-bilibili-web-guard/total?label=Downloads)
 
-![Github Downloads](https://img.shields.io/github/downloads/keleus/BewlyCat/total?label=Github%20Downloads) ![Chrome Web Store Users](https://img.shields.io/chrome-web-store/users/oopkfefbgecikmfbbapnlpjidoomhjpl?label=Chrome%20Users) ![Edge Addons Users](https://img.shields.io/badge/dynamic/json?label=Edge%20Users&query=%24.activeInstallCount&url=https%3A%2F%2Fmicrosoftedge.microsoft.com%2Faddons%2Fgetproductdetailsbycrxid%2Faaammfjdfifgnfnbflolojihjfhdploj) ![Firefox Users](https://img.shields.io/amo/users/bewlycat?label=Firefox%20Users)
+> 上游商店版本（Chrome / Edge / Firefox）由 [keleus/BewlyCat](https://github.com/keleus/BewlyCat) 维护；本派生版只通过本仓库的 [Releases](https://github.com/littker/bewlycat-bilibili-web-guard/releases) 分发。
 
 > [!NOTE]
 > 本仓库是 [BewlyCat](https://github.com/keleus/BewlyCat) `1.8.5` 的个人派生版本：保留上游全部功能，新增**评论区自动屏蔽**（按用户等级下限 + AI「大肥鱼」识别），并把项目标识调整为派生版本（`1.9.0`）。
 >
 > - 新增功能说明与规则来源：[评论自动屏蔽](docs/comment-filter.md)
 > - 设置入口：设置 → Bilibili → 评论 → 评论过滤
-> - 如需更名或指向自己的仓库，修改 `package.json` 的 `displayName`、`homepage` 以及本段说明即可；上游著作权与许可条款保持不变。
+> - 安装包：[Releases](https://github.com/littker/bewlycat-bilibili-web-guard/releases)（`extension.zip` 用于 Chrome / Edge，`extension.xpi` 用于 Firefox）
+> - 上游著作权与许可条款保持不变。
 
 此项目基于[BewlyBewly](https://github.com/BewlyBewly/BewlyBewly)开发，并在其基础上进行功能扩充和调整，并合并了一些其他拓展的功能。
 
