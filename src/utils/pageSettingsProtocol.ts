@@ -64,6 +64,14 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
 }
 
+/**
+ * 同一份协议被两边复用：content script 传入的是 Settings（开关命名 enableXxx），
+ * 页面脚本收到的是已经转换过的 payload（字段命名 xxxEnabled），这里两种都要认。
+ */
+function hasBooleanFlag(first: unknown, second?: unknown): boolean {
+  return typeof first === 'boolean' || typeof second === 'boolean'
+}
+
 export function clampCommentLevelFilterMinLevel(value: unknown): number {
   const level = Number(value)
   if (!Number.isFinite(level))
@@ -98,9 +106,9 @@ export function createPageSettingsPayload(value: unknown): PageSettingsPayload |
     || typeof value.showCommentHostTag !== 'boolean'
     || typeof value.showIPLocation !== 'boolean'
     || typeof value.showSex !== 'boolean'
-    || typeof value.commentLevelFilterEnabled !== 'boolean'
+    || !hasBooleanFlag(value.enableCommentLevelFilter, value.commentLevelFilterEnabled)
     || !isFiniteNumber(value.commentLevelFilterMinLevel)
-    || typeof value.commentAiFilterEnabled !== 'boolean'
+    || !hasBooleanFlag(value.enableCommentAiFilter, value.commentAiFilterEnabled)
     || !isFiniteNumber(value.commentAiFilterThreshold)
     || typeof value.commentAiFilterHideMentions !== 'boolean') {
     return null
@@ -130,11 +138,15 @@ export function createPageSettingsPayload(value: unknown): PageSettingsPayload |
     commentReplyPaginationMode: value.commentReplyPaginationMode,
     commentReplyTreeContainerHeight: value.commentReplyTreeContainerHeight,
     commentReplyTreeMode: value.commentReplyTreeMode,
-    commentLevelFilterEnabled: commentsEnabled && value.commentLevelFilterEnabled,
+    commentLevelFilterEnabled: commentsEnabled
+      && (value.enableCommentLevelFilter === true || value.commentLevelFilterEnabled === true),
     commentLevelFilterMinLevel: clampCommentLevelFilterMinLevel(value.commentLevelFilterMinLevel),
-    commentAiFilterEnabled: commentsEnabled && value.commentAiFilterEnabled,
+    commentAiFilterEnabled: commentsEnabled
+      && (value.enableCommentAiFilter === true || value.commentAiFilterEnabled === true),
     commentAiFilterThreshold: clampCommentAiFilterThreshold(value.commentAiFilterThreshold),
-    commentAiFilterHideMentions: commentsEnabled && value.commentAiFilterEnabled && value.commentAiFilterHideMentions,
+    commentAiFilterHideMentions: commentsEnabled
+      && (value.enableCommentAiFilter === true || value.commentAiFilterEnabled === true)
+      && value.commentAiFilterHideMentions === true,
     depersonalizeSearchResults: value.depersonalizeSearchResults,
     enableCleanShareLink: value.enableCleanShareLink,
     enableCommentReplyTreeContainer: commentsEnabled && value.enableCommentReplyTreeContainer,
