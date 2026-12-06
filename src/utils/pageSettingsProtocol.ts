@@ -26,6 +26,8 @@ export interface PageSettingsPayload {
   commentAiFilterThreshold: number
   /** 同时屏蔽「@ 大肥鱼」的召唤评论 */
   commentAiFilterHideMentions: boolean
+  /** 对可疑评论拉取作者主页画像（粉丝数、投稿标题）辅助判断 */
+  commentAiFilterProfileCheck: boolean
   depersonalizeSearchResults: boolean
   enableCleanShareLink: boolean
   enableCommentReplyTreeContainer: boolean
@@ -110,7 +112,8 @@ export function createPageSettingsPayload(value: unknown): PageSettingsPayload |
     || !isFiniteNumber(value.commentLevelFilterMinLevel)
     || !hasBooleanFlag(value.enableCommentAiFilter, value.commentAiFilterEnabled)
     || !isFiniteNumber(value.commentAiFilterThreshold)
-    || typeof value.commentAiFilterHideMentions !== 'boolean') {
+    || typeof value.commentAiFilterHideMentions !== 'boolean'
+    || typeof value.commentAiFilterProfileCheck !== 'boolean') {
     return null
   }
 
@@ -147,6 +150,9 @@ export function createPageSettingsPayload(value: unknown): PageSettingsPayload |
     commentAiFilterHideMentions: commentsEnabled
       && (value.enableCommentAiFilter === true || value.commentAiFilterEnabled === true)
       && value.commentAiFilterHideMentions === true,
+    commentAiFilterProfileCheck: commentsEnabled
+      && (value.enableCommentAiFilter === true || value.commentAiFilterEnabled === true)
+      && value.commentAiFilterProfileCheck === true,
     depersonalizeSearchResults: value.depersonalizeSearchResults,
     enableCleanShareLink: value.enableCleanShareLink,
     enableCommentReplyTreeContainer: commentsEnabled && value.enableCommentReplyTreeContainer,

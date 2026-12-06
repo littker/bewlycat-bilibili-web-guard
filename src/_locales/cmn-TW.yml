@@ -1240,6 +1240,8 @@ settings:
   comment_ai_filter_threshold_desc: 分數達到門檻才會隱藏。調高更保守，調低更容易誤擋正常評論。
   comment_ai_filter_hide_mentions: 同時遮擋召喚大肥魚的評論
   comment_ai_filter_hide_mentions_desc: 隱藏本頁中 ＠ 了已被辨識為機器人帳號的召喚評論。
+  comment_ai_filter_profile_check: 檢查可疑帳號的主頁
+  comment_ai_filter_profile_check_desc: 對接近門檻的帳號讀取公開主頁（粉絲數、投稿標題），主頁寫著「大肥魚自我介紹」這類內容也會判定為機器人。只讀取公開介面，結果僅在本機使用。
   hide_comment_image_scrollbar: 評論圖片預覽時隱藏頁面滾動條
   hide_comment_image_scrollbar_desc: 避免頁面滾動條顯示在預覽遮罩右側。
   image_viewer_close_at_bottom: 圖片檢視器關閉按鈕置於底部居中
@@ -2051,6 +2053,7 @@ inject:
   comment_filter_blocked_level: 已遮擋 · 等級不足（Lv{level}）
   comment_filter_blocked_ai: 已遮擋 · 疑似大肥魚（{score}%）
   comment_filter_blocked_mention: 已遮擋 · 召喚評論
+  comment_filter_blocked_profile: 已遮擋 · 主頁疑似大肥魚（{score}%）
   comment_filter_reveal: 顯示
   comment_filter_summary: 本頁已遮擋 {count} 條評論
   comment_filter_reveal_all: 全部顯示

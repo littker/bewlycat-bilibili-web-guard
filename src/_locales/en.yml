@@ -1349,6 +1349,8 @@ settings:
   comment_ai_filter_threshold_desc: A comment is hidden once its score reaches the threshold. Raise it to stay conservative, lower it to catch more.
   comment_ai_filter_hide_mentions: Also hide comments that summon a bot
   comment_ai_filter_hide_mentions_desc: Hide "look at this" comments that mention an account already identified as a bot on this page.
+  comment_ai_filter_profile_check: Check suspicious uploaders' profiles
+  comment_ai_filter_profile_check_desc: For accounts close to the threshold, read their public profile (follower count, video titles). A profile that advertises itself as a "big fish" bot is treated as a bot. Public endpoints only; results stay local.
   hide_comment_image_scrollbar: Hide page scrollbar in comment image preview
   hide_comment_image_scrollbar_desc: Prevent the page scrollbar from appearing beside the preview overlay.
   image_viewer_close_at_bottom: Move the image viewer close button to the bottom center
@@ -2114,6 +2116,7 @@ inject:
   comment_filter_blocked_level: 'Hidden · level below Lv{level}'
   comment_filter_blocked_ai: 'Hidden · likely a bot ({score}%)'
   comment_filter_blocked_mention: Hidden · summons a bot
+  comment_filter_blocked_profile: 'Hidden · profile looks like a bot ({score}%)'
   comment_filter_reveal: Show
   comment_filter_summary: '{count} comment(s) hidden on this page'
   comment_filter_reveal_all: Show all

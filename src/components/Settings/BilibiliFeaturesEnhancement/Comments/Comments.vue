@@ -232,6 +232,15 @@ const commentReplyPaginationModeOptions = computed<{ label: string, value: Comme
     >
       <Radio v-model="settings.commentAiFilterHideMentions" />
     </SettingsItem>
+
+    <SettingsItem
+      v-if="settings.enableCommentAiFilter"
+      :title="$t('settings.comment_ai_filter_profile_check')"
+      :desc="$t('settings.comment_ai_filter_profile_check_desc')"
+      right-width="auto"
+    >
+      <Radio v-model="settings.commentAiFilterProfileCheck" />
+    </SettingsItem>
   </SettingsItemGroup>
 </template>
 

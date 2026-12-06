@@ -835,6 +835,7 @@ const baseSettingsSearchEntries: SettingsSearchEntry[] = [
     'settings.enable_comment_ai_filter',
     'settings.comment_ai_filter_threshold',
     'settings.comment_ai_filter_hide_mentions',
+    'settings.comment_ai_filter_profile_check',
   ], {
     keywordKeysByTitleKey: {
       'settings.comment_reply_tree_mode.title': [
@@ -956,6 +957,7 @@ const fallbackTargetKeysByTitleKey: Record<string, string> = {
   'settings.clean_share_link_include_title': 'settings.enable_clean_share_link',
   'settings.clean_share_link_remove_tracking_params': 'settings.enable_clean_share_link',
   'settings.comment_ai_filter_hide_mentions': 'settings.enable_comment_ai_filter',
+  'settings.comment_ai_filter_profile_check': 'settings.enable_comment_ai_filter',
   'settings.comment_ai_filter_threshold': 'settings.enable_comment_ai_filter',
   'settings.comment_level_filter_min_level': 'settings.enable_comment_level_filter',
   'settings.comment_reply_tree_container_height': 'settings.enable_comment_reply_tree_display',

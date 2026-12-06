@@ -339,6 +339,7 @@ export interface Settings {
   enableCommentAiFilter: boolean // 屏蔽「大肥鱼」AI 机器人评论
   commentAiFilterThreshold: number // 大肥鱼判定阈值（40-95）
   commentAiFilterHideMentions: boolean // 同时屏蔽「@ 大肥鱼」的召唤评论
+  commentAiFilterProfileCheck: boolean // 对可疑评论读取作者主页画像辅助判断
   adjustCommentImageHeight: boolean // 调整评论区图片高度以匹配实际比例
   hideCommentImageScrollbar: boolean // 评论区图片预览时隐藏页面滚动条
   imageViewerCloseAtBottom: boolean // 图片查看器的关闭按钮放在底部居中
@@ -741,6 +742,7 @@ export const originalSettings: Settings = {
   enableCommentAiFilter: false, // 默认关闭大肥鱼识别，由用户主动开启
   commentAiFilterThreshold: 60, // 默认阈值与大肥鱼参考实现一致
   commentAiFilterHideMentions: false, // 默认只屏蔽机器人本体，保留「@ 它」的召唤评论
+  commentAiFilterProfileCheck: true, // 默认对可疑评论读取公开主页信息，只在本地判定
   adjustCommentImageHeight: true, // 默认启用评论图片高度调整
   hideCommentImageScrollbar: false, // 默认不隐藏评论图片预览时的页面滚动条
   imageViewerCloseAtBottom: false, // 默认保留图片查看器顶部的关闭按钮
@@ -1404,7 +1406,7 @@ export const settings = useSettingsStorage(originalSettings, {
     )
 
     // 评论自动屏蔽：开关缺失时沿用默认值，等级与阈值钳制到设置面板可选范围。
-    for (const key of ['enableCommentLevelFilter', 'enableCommentAiFilter', 'commentAiFilterHideMentions'] as const) {
+    for (const key of ['enableCommentLevelFilter', 'enableCommentAiFilter', 'commentAiFilterHideMentions', 'commentAiFilterProfileCheck'] as const) {
       if (typeof record[key] !== 'boolean')
         record[key] = originalSettings[key]
     }

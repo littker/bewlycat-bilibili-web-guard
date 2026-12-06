@@ -1297,6 +1297,8 @@ settings:
   comment_ai_filter_threshold_desc: 分数达到阈值才会隐藏。调高更保守，调低更容易误伤正常评论。
   comment_ai_filter_hide_mentions: 同时屏蔽召唤大肥鱼的评论
   comment_ai_filter_hide_mentions_desc: 隐藏本页中 ＠ 了已被识别为机器人账号的召唤评论。
+  comment_ai_filter_profile_check: 检查可疑账号的主页
+  comment_ai_filter_profile_check_desc: 对接近阈值的账号读取公开主页（粉丝数、投稿标题），主页写着「大肥鱼自我介绍」这类内容也会判定为机器人。只读取公开接口，结果仅在本机使用。
   hide_comment_image_scrollbar: 评论图片预览时隐藏页面滚动条
   hide_comment_image_scrollbar_desc: 避免页面滚动条显示在预览遮罩右侧。
   image_viewer_close_at_bottom: 图片查看器关闭按钮置于底部居中
@@ -2036,6 +2038,7 @@ inject:
   comment_filter_blocked_level: 已屏蔽 · 等级不足（Lv{level}）
   comment_filter_blocked_ai: 已屏蔽 · 疑似大肥鱼（{score}%）
   comment_filter_blocked_mention: 已屏蔽 · 召唤评论
+  comment_filter_blocked_profile: 已屏蔽 · 主页疑似大肥鱼（{score}%）
   comment_filter_reveal: 显示
   comment_filter_summary: 本页已屏蔽 {count} 条评论
   comment_filter_reveal_all: 全部显示

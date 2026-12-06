@@ -7,7 +7,8 @@ import COMMENT_REPLY_TREE_GUIDES_CSS from '~/styles/commentReplyTree.scss?inline
 import { getBilibiliDesktopNavigatorValues, isBilibiliWwwUrl } from '~/utils/bilibiliDesktopNavigation'
 import { isInBilibiliLiveContext } from '~/utils/bilibiliLive'
 import type { CommentFilterMember, CommentFilterOptions, CommentFilterVerdict } from '~/utils/commentFilter'
-import { evaluateCommentFilter } from '~/utils/commentFilter'
+import { evaluateCommentFilter, scoreCommentProfile } from '~/utils/commentFilter'
+import { fetchCommentAuthorProfile } from '~/utils/commentProfile'
 import { CommentReplyPageCache } from '~/utils/commentReplyPageCache'
 import type { CommentReplyAvatarAnchor, CommentReplyTreeBranch } from '~/utils/commentReplyTree'
 import { formatCommentReplyGuideCoordinate, getCommentReplyBranchPath, getCommentReplyBranchToggleY } from '~/utils/commentReplyTree'
@@ -1243,6 +1244,15 @@ else if (shouldInitializePageScript) {
   const commentFilterNotes = new Map<HTMLElement, HTMLElement>()
   /** 宿主 → 所属评论区（bili-comments），统计条按评论区聚合。 */
   const commentFilterAreas = new WeakMap<HTMLElement, HTMLElement | null>()
+  /** mid → 主页画像加分；只缓存结论，不保存请求内容 */
+  const commentProfileScores = new Map<string, number>()
+  const commentProfilePending = new Set<string>()
+  const commentProfileQueue: string[] = []
+  let commentProfileTimer: number | undefined
+  let commentProfileLookups = 0
+  // 单页最多查 40 个账号、每次间隔 700ms，避免刷评论时打爆接口。
+  const COMMENT_PROFILE_LOOKUP_LIMIT = 40
+  const COMMENT_PROFILE_LOOKUP_INTERVAL = 700
   let commentFilterRescanFrame: number | undefined
   let commentFilterSummaryFrame: number | undefined
 
@@ -1256,7 +1266,9 @@ else if (shouldInitializePageScript) {
       return null
 
     const level = Number(member.level_info?.current_level)
+    const mid = member.mid ?? replyItem?.mid_str ?? replyItem?.mid
     return {
+      mid: mid === undefined || mid === null ? undefined : String(mid),
       uname: typeof member.uname === 'string' ? member.uname : undefined,
       sign: typeof member.sign === 'string' ? member.sign : undefined,
       level: Number.isFinite(level) ? level : undefined,
@@ -1265,7 +1277,7 @@ else if (shouldInitializePageScript) {
     }
   }
 
-  function getCommentFilterOptions(): CommentFilterOptions | null {
+  function getCommentFilterOptions(mid?: string): CommentFilterOptions | null {
     if (!currentSettings)
       return null
 
@@ -1275,6 +1287,52 @@ else if (shouldInitializePageScript) {
       aiFilterEnabled: currentSettings.commentAiFilterEnabled,
       aiThreshold: currentSettings.commentAiFilterThreshold,
       knownFishNames: currentSettings.commentAiFilterHideMentions ? detectedFishNames : undefined,
+      profileScore: mid ? (commentProfileScores.get(mid) ?? 0) : 0,
+    }
+  }
+
+  /** 排队读取主页画像：并发受限，结果写回缓存后触发一次重扫。 */
+  function requestCommentProfile(mid: string) {
+    if (commentProfileScores.has(mid) || commentProfilePending.has(mid))
+      return
+    if (commentProfileLookups >= COMMENT_PROFILE_LOOKUP_LIMIT)
+      return
+
+    commentProfilePending.add(mid)
+    commentProfileQueue.push(mid)
+    scheduleCommentProfileWork()
+  }
+
+  function scheduleCommentProfileWork() {
+    if (commentProfileTimer !== undefined)
+      return
+
+    commentProfileTimer = window.setTimeout(() => {
+      commentProfileTimer = undefined
+      void runCommentProfileWork()
+    }, COMMENT_PROFILE_LOOKUP_INTERVAL)
+  }
+
+  async function runCommentProfileWork() {
+    const mid = commentProfileQueue.shift()
+    if (!mid)
+      return
+
+    commentProfileLookups += 1
+    try {
+      const profile = await fetchCommentAuthorProfile(mid)
+      if (profile)
+        commentProfileScores.set(mid, scoreCommentProfile(profile))
+    }
+    catch {
+      // 接口失败按「无画像」处理，不影响评论本身
+      commentProfileScores.set(mid, 0)
+    }
+    finally {
+      commentProfilePending.delete(mid)
+      if (commentProfileQueue.length > 0)
+        scheduleCommentProfileWork()
+      scheduleCommentFilterRescan()
     }
   }
 
@@ -1293,6 +1351,8 @@ else if (shouldInitializePageScript) {
       return pageT('inject.comment_filter_blocked_level', { level: verdict.level ?? 0 })
     if (verdict.reason === 'ai')
       return pageT('inject.comment_filter_blocked_ai', { score: verdict.score })
+    if (verdict.reason === 'profile')
+      return pageT('inject.comment_filter_blocked_profile', { score: verdict.score })
     return pageT('inject.comment_filter_blocked_mention')
   }
 
@@ -1492,11 +1552,11 @@ else if (shouldInitializePageScript) {
     if (!isReply && host.localName !== 'bili-comment-thread-renderer')
       return
 
-    const options = getCommentFilterOptions()
     const replyItem = getCommentReplyData(component)
     const member = readCommentFilterMember(replyItem)
     // 用户点过「显示」的评论在本页内保持可见，避免每次重绘又被遮回去。
     const rpid = getReplyRpid(replyItem)
+    const options = getCommentFilterOptions(member?.mid)
     if (!options || !member || (!options.levelFilterEnabled && !options.aiFilterEnabled)
       || (rpid && revealedCommentRpids.has(rpid))) {
       resetCommentFilteredState(host)
@@ -1507,6 +1567,11 @@ else if (shouldInitializePageScript) {
     const verdict = evaluateCommentFilter(member, text, options, isReply)
     if (verdict.reason === 'ai')
       rememberFishName(member.uname)
+    // 差一点到阈值的账号（例如名字像鱼但正文没有 AI 痕迹）再看一眼主页。
+    if (!verdict.hide && member.mid && currentSettings?.commentAiFilterProfileCheck
+      && verdict.score >= Math.max(0, options.aiThreshold - 25)) {
+      requestCommentProfile(member.mid)
+    }
     updateCommentFilteredState(host, verdict)
   }
 

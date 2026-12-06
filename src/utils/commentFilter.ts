@@ -5,6 +5,8 @@
 // 本模块只做纯计算，不访问 DOM、存储或浏览器 API，页面脚本与测试共用。
 
 export interface CommentFilterMember {
+  /** 用户 mid，用于按需读取主页画像 */
+  mid?: string
   /** 昵称 */
   uname?: string
   /** 个性签名 */
@@ -28,9 +30,11 @@ export interface CommentFilterOptions {
   aiThreshold: number
   /** 本页已确认的大肥鱼昵称，用于屏蔽「@ 大肥鱼」的召唤评论 */
   knownFishNames?: ReadonlySet<string>
+  /** 主页画像额外加分（来自 scoreCommentProfile），未拉取时为 0 */
+  profileScore?: number
 }
 
-export type CommentFilterReason = 'level' | 'ai' | 'mention'
+export type CommentFilterReason = 'level' | 'ai' | 'mention' | 'profile'
 
 export interface CommentFilterVerdict {
   /** 是否屏蔽该评论 */
@@ -244,6 +248,44 @@ export function scoreCommentAsAi(
   )
 }
 
+// 主页画像规则：投稿标题与粉丝规模。标题命中说明账号自己把「大肥鱼」写在了主页上。
+const PROFILE_TITLE_RULES: Rule[] = [
+  { re: /大?肥鱼|肥鲸|鲸鱼娘|鲸娘/, weight: 45 },
+  { re: /自我介绍|自述|介绍自己|本鲸|本鱼|一条大?肥鱼|一只大?肥鱼/, weight: 30 },
+  { re: /deep\s*seek|dsh|ai\s*桌宠|电子宠物|智能体|agent/i, weight: 25 },
+  { re: /转正会员|第\s*\d+\s*位转正/, weight: 5 },
+]
+
+export interface CommentProfileSnapshot {
+  name?: string
+  sign?: string
+  level?: number | null
+  fans?: number | null
+  attention?: number | null
+  videoTitles?: readonly string[]
+}
+
+/**
+ * 主页画像评分（0-70）：账号自己把「大肥鱼」写进投稿标题，或粉丝/关注极少的
+ * 新号，都算强信号。评论本身没到阈值时用这部分分数补足。
+ */
+export function scoreCommentProfile(profile: CommentProfileSnapshot): number {
+  const titles = (profile.videoTitles ?? []).filter(Boolean).join(' ')
+  let score = titles ? Math.min(70, applyRules(titles, PROFILE_TITLE_RULES)) : 0
+
+  const fans = Number(profile.fans)
+  const attention = Number(profile.attention)
+  if (Number.isFinite(fans) && fans < 10) {
+    score += 12
+    if (Number.isFinite(attention) && attention < 10)
+      score += 6
+    if ((profile.level ?? 99) <= 3)
+      score += 6
+  }
+
+  return Math.max(0, Math.min(70, score))
+}
+
 /** 读取成员等级；非法或缺失返回 null。 */
 export function readMemberLevel(member: CommentFilterMember | undefined | null): number | null {
   const level = Number(member?.level)
@@ -272,10 +314,13 @@ export function evaluateCommentFilter(
   if (!options.aiFilterEnabled)
     return verdict
 
-  verdict.score = scoreCommentAsAi(member ?? {}, text, isReply)
+  const commentScore = scoreCommentAsAi(member ?? {}, text, isReply)
+  const profileScore = Math.max(0, Math.round(options.profileScore ?? 0))
+  verdict.score = normalizeCommentAiScore(commentScore + profileScore)
   if (verdict.score >= options.aiThreshold) {
     verdict.hide = true
-    verdict.reason = 'ai'
+    // 单看评论本身没到阈值、靠主页画像补上来的，单独标记便于占位行说明原因。
+    verdict.reason = profileScore > 0 && commentScore < options.aiThreshold ? 'profile' : 'ai'
     return verdict
   }
 
